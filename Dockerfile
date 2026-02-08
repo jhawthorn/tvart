@@ -8,7 +8,23 @@ RUN npm run build
 
 FROM python:3-slim
 WORKDIR /app
-RUN apt-get update && apt-get install -y libjpeg-dev zlib1g-dev && rm -rf /var/lib/apt/lists/*
+
+# System dependencies
+RUN apt-get update && apt-get install -y \
+    libjpeg-dev zlib1g-dev \
+    libvulkan1 libgomp1 \
+    wget unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Real-ESRGAN ncnn binary + models
+RUN wget -q https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip \
+    -O /tmp/realesrgan.zip \
+    && unzip /tmp/realesrgan.zip -d /opt/realesrgan \
+    && chmod +x /opt/realesrgan/realesrgan-ncnn-vulkan \
+    && rm /tmp/realesrgan.zip \
+    && apt-get purge -y wget unzip \
+    && apt-get autoremove -y
+
 COPY requirements.txt requirements.txt
 RUN pip3 install -r requirements.txt
 

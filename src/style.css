@@ -31,6 +31,27 @@ h1 {
 	align-items: center;
 }
 
+.artwork-generate {
+	margin: 2em;
+	max-width: 800px;
+}
+
+.artwork-generate textarea {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 0.5em;
+	font-family: inherit;
+	font-size: inherit;
+	resize: vertical;
+}
+
+.generate-controls {
+	margin-top: 0.5em;
+	display: flex;
+	gap: 0.5em;
+	align-items: center;
+}
+
 .artwork {
 	margin: 1em 1em;
 }

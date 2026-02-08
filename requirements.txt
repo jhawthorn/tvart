@@ -1,4 +1,5 @@
 https://github.com/xchwarze/samsung-tv-ws-api/archive/master.zip
 flask
 Pillow
+openai>=1.75.0
 waitress
