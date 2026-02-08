@@ -1,11 +1,11 @@
 {
-  "name": "tvart",
-  "short_name": "tvart",
+  "name": "TV Art",
+  "short_name": "TV Art",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#fff",
-  "theme_color": "#673ab8",
+  "background_color": "#0e0e10",
+  "theme_color": "#0e0e10",
   "icons": [
     {
       "src": "/assets/icon.png",

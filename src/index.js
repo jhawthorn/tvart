@@ -4,39 +4,78 @@ import Cropper from 'cropperjs';
 import 'cropperjs/dist/cropper.css';
 import './style';
 
-function Artwork(props) {
-  const {artwork, onSelect, onDelete} = props;
+// ── Icons (inline SVG) ────────────────────
 
-  let classNames = "artwork";
-  if (artwork.selected) {
-    classNames += " artwork-selected";
-  }
+const IconUpload = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+    <polyline points="17 8 12 3 7 8" />
+    <line x1="12" y1="3" x2="12" y2="15" />
+  </svg>
+);
 
+const IconSparkles = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />
+  </svg>
+);
+
+const IconRefresh = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="23 4 23 10 17 10" />
+    <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" />
+  </svg>
+);
+
+// ── Confirm Dialog ────────────────────────
+
+function ConfirmDialog({ title, message, onConfirm, onCancel }) {
   return (
-    <div className={classNames}>
-      <div className="artwork-image">
-        <div className="artwork-selected-icon">✅</div>
-        <img src={`api/preview/${props.artwork.content_id}.jpg`} />
-      </div>
-      <div className="artwork-info">
-        date: { artwork.image_date }<br/>
-        matte: { artwork.matte_id }<br/>
-        {/*portrait matte: { artwork.portrait_matte_id }<br/>*/}
-        size: { artwork.width } x { artwork.height }<br/>
-      </div>
-      <div className="artwork-actions">
-        <button onClick={onSelect}>select</button>
-        <button onClick={onDelete}>delete</button>
+    <div class="dialog-overlay" onClick={onCancel}>
+      <div class="dialog-box" onClick={e => e.stopPropagation()}>
+        <div class="dialog-title">{title}</div>
+        <div class="dialog-message">{message}</div>
+        <div class="dialog-actions">
+          <button class="btn-secondary" onClick={onCancel}>Cancel</button>
+          <button class="btn-danger" onClick={onConfirm}>Delete</button>
+        </div>
       </div>
     </div>
   );
 }
 
-function ArtworkUpload(props) {
-  const {matteList, onUploaded} = props;
+// ── Artwork Card ──────────────────────────
+
+function ArtworkCard({ artwork, onSelect, onDelete }) {
+  return (
+    <div class={`artwork-card${artwork.selected ? ' is-selected' : ''}`}>
+      <div class="artwork-card-image">
+        {artwork.selected && <div class="artwork-card-badge">Active</div>}
+        <img src={`api/preview/${artwork.content_id}.jpg`} alt="Artwork" loading="lazy" />
+      </div>
+      <div class="artwork-card-footer">
+        <div class="artwork-card-meta">
+          <span class="artwork-card-date">{artwork.image_date}</span>
+          <span class="artwork-card-details">
+            {artwork.width} x {artwork.height} &middot; {artwork.matte_id}
+          </span>
+        </div>
+        <div class="artwork-card-actions">
+          <button class="btn-card btn-card-select" onClick={onSelect}>Select</button>
+          <button class="btn-card btn-card-delete" onClick={onDelete}>Delete</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Upload Panel ──────────────────────────
+
+function UploadPanel({ matteList, onUploaded }) {
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [matte, setMatte] = useState('');
   const imgRef = useRef(null);
   const cropperRef = useRef(null);
 
@@ -55,6 +94,7 @@ function ArtworkUpload(props) {
       cropperRef.current = new Cropper(imgRef.current, {
         aspectRatio: 16 / 9,
         viewMode: 1,
+        autoCropArea: 1,
       });
     }
     return () => {
@@ -64,6 +104,12 @@ function ArtworkUpload(props) {
       }
     };
   }, [previewUrl]);
+
+  useEffect(() => {
+    if (matteList.length > 0 && !matte) {
+      setMatte(matteList[0]);
+    }
+  }, [matteList]);
 
   const handleCancel = () => {
     if (cropperRef.current) {
@@ -81,7 +127,6 @@ function ArtworkUpload(props) {
     if (!file || !cropperRef.current) return;
 
     const cropData = cropperRef.current.getData(true);
-    const matte = document.getElementById('matte-select').value;
 
     const formData = new FormData();
     formData.append('image', file);
@@ -117,10 +162,19 @@ function ArtworkUpload(props) {
   };
 
   return (
-    <div class="artwork-upload">
+    <div>
       {!previewUrl && (
-        <div class="upload-select">
+        <div class="upload-dropzone">
           <input type="file" accept="image/*" onChange={handleFileChange} />
+          <svg class="upload-dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <div class="upload-dropzone-text">
+            <strong>Choose an image</strong> or drag it here
+          </div>
+          <div class="upload-dropzone-hint">JPEG, PNG &middot; Will be cropped to 16:9 and upscaled to 4K</div>
         </div>
       )}
       {previewUrl && (
@@ -129,15 +183,15 @@ function ArtworkUpload(props) {
             <img ref={imgRef} src={previewUrl} />
           </div>
           <div class="crop-controls">
-            <select id="matte-select" name="matte">
-              {matteList.map((matte) => (
-                <option value={matte}>{matte}</option>
+            <select value={matte} onChange={e => setMatte(e.target.value)}>
+              {matteList.map((m) => (
+                <option value={m} key={m}>{m}</option>
               ))}
             </select>
-            <button onClick={handleUpload} disabled={uploading}>
-              {uploading ? 'Uploading...' : 'Upload'}
+            <button class="btn-primary" onClick={handleUpload} disabled={uploading}>
+              {uploading ? (<span><span class="spinner" />Uploading...</span>) : 'Upload'}
             </button>
-            <button onClick={handleCancel} disabled={uploading}>Cancel</button>
+            <button class="btn-secondary" onClick={handleCancel} disabled={uploading}>Cancel</button>
           </div>
         </div>
       )}
@@ -145,14 +199,22 @@ function ArtworkUpload(props) {
   );
 }
 
-function ArtworkGenerate({ matteList, onGenerated }) {
+// ── Generate Panel ────────────────────────
+
+function GeneratePanel({ matteList, onGenerated }) {
   const [prompt, setPrompt] = useState('');
   const [quality, setQuality] = useState('medium');
+  const [matte, setMatte] = useState('');
   const [generating, setGenerating] = useState(false);
+
+  useEffect(() => {
+    if (matteList.length > 0 && !matte) {
+      setMatte(matteList[0]);
+    }
+  }, [matteList]);
 
   const handleGenerate = () => {
     if (!prompt.trim()) return;
-    const matte = document.getElementById('gen-matte-select').value;
     setGenerating(true);
     fetch('/api/generate', {
       method: 'POST',
@@ -168,85 +230,154 @@ function ArtworkGenerate({ matteList, onGenerated }) {
       .finally(() => setGenerating(false));
   };
 
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      handleGenerate();
+    }
+  };
+
   return (
-    <div class="artwork-generate">
+    <div class="generate-form">
       <textarea
         placeholder="Describe the artwork you want to generate..."
         value={prompt}
         onInput={e => setPrompt(e.target.value)}
+        onKeyDown={handleKeyDown}
         rows={3}
       />
       <div class="generate-controls">
         <select value={quality} onChange={e => setQuality(e.target.value)}>
-          <option value="medium">Medium Quality (~$0.06)</option>
-          <option value="high">High Quality (~$0.25)</option>
+          <option value="medium">Medium (~$0.06)</option>
+          <option value="high">High (~$0.25)</option>
         </select>
-        <select id="gen-matte-select">
-          {matteList.map(m => <option value={m}>{m}</option>)}
+        <select value={matte} onChange={e => setMatte(e.target.value)}>
+          {matteList.map(m => <option value={m} key={m}>{m}</option>)}
         </select>
-        <button onClick={handleGenerate} disabled={generating || !prompt.trim()}>
-          {generating ? 'Generating...' : 'Generate'}
+        <button class="btn-primary" onClick={handleGenerate} disabled={generating || !prompt.trim()}>
+          {generating ? (<span><span class="spinner" />Generating...</span>) : 'Generate'}
         </button>
       </div>
     </div>
   );
 }
 
+// ── App ───────────────────────────────────
+
 export default function App() {
   const [artworks, setArtworks] = useState([]);
   const [matteList, setMatteList] = useState([]);
+  const [activeTab, setActiveTab] = useState('upload');
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const fetchData = () => {
     fetch("/api/available.json")
-      .then(response => {
-        return response.json()
-      })
+      .then(response => response.json())
       .then(data => {
-        console.log("setting")
-        setArtworks(data["available"])
-        setMatteList(data["matte_list"])
-      })
+        setArtworks(data["available"]);
+        setMatteList(data["matte_list"]);
+      });
   };
 
   useEffect(() => {
-    fetchData()
+    fetchData();
   }, []);
 
   const selectArtwork = (artwork) => {
     fetch(`/api/select/${artwork.content_id}`, {
       method: 'POST',
-    }).then(() => fetchData())
+    }).then(() => fetchData());
   };
 
   const deleteArtwork = (artwork) => {
-    if (confirm("are you sure you want to delete this artwork?")) {
-      fetch(`/api/delete/${artwork.content_id}`, {
-        method: 'POST',
-      }).then(() => fetchData())
-    }
+    setDeleteTarget(artwork);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    fetch(`/api/delete/${deleteTarget.content_id}`, {
+      method: 'POST',
+    }).then(() => {
+      setDeleteTarget(null);
+      fetchData();
+    });
   };
 
   return (
-    <div>
+    <div class="app">
 
-    <div className="header">
-      <button onClick={fetchData}>↻</button>
-    </div>
+      {/* Header */}
+      <header class="app-header">
+        <h1 class="app-title">TV <span>Art</span></h1>
+        <button class="btn-refresh" onClick={fetchData}>
+          <IconRefresh />
+          Refresh
+        </button>
+      </header>
 
-    <h1>TV ART!</h1>
+      {/* Action Panel: Upload + Generate */}
+      <div class="action-panel animate-in">
+        <div class="action-tabs">
+          <button
+            class={`action-tab${activeTab === 'upload' ? ' active' : ''}`}
+            onClick={() => setActiveTab('upload')}
+          >
+            <IconUpload />
+            Upload Image
+          </button>
+          <button
+            class={`action-tab${activeTab === 'generate' ? ' active' : ''}`}
+            onClick={() => setActiveTab('generate')}
+          >
+            <IconSparkles />
+            Generate with AI
+          </button>
+        </div>
+        <div class="action-content">
+          {activeTab === 'upload' && (
+            <UploadPanel matteList={matteList} onUploaded={fetchData} />
+          )}
+          {activeTab === 'generate' && (
+            <GeneratePanel matteList={matteList} onGenerated={fetchData} />
+          )}
+        </div>
+      </div>
 
-    <ArtworkUpload matteList={matteList} onUploaded={fetchData} />
-    <ArtworkGenerate matteList={matteList} onGenerated={fetchData} />
+      {/* Gallery */}
+      <div class="animate-in" style={{ animationDelay: '100ms' }}>
+        <div class="gallery-header">
+          <h2 class="gallery-title">Collection</h2>
+          <span class="gallery-count">{artworks.length} artwork{artworks.length !== 1 ? 's' : ''}</span>
+        </div>
 
-    <div className="artwork-list">
-        {artworks.map((artwork, i) =>
-          <Artwork
-          artwork={artwork}
-          onSelect={() => selectArtwork(artwork)}
-          onDelete={() => deleteArtwork(artwork)}
-          key={i}
-          />)}
-    </div>
+        {artworks.length === 0 ? (
+          <div class="empty-state">
+            <div class="empty-state-icon">&#x1F5BC;</div>
+            <div class="empty-state-text">No artworks yet. Upload an image or generate one to get started.</div>
+          </div>
+        ) : (
+          <div class="artwork-grid">
+            {artworks.map((artwork, i) => (
+              <ArtworkCard
+                artwork={artwork}
+                onSelect={() => selectArtwork(artwork)}
+                onDelete={() => deleteArtwork(artwork)}
+                key={artwork.content_id || i}
+                style={{ animationDelay: `${i * 50}ms` }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Delete Confirmation Dialog */}
+      {deleteTarget && (
+        <ConfirmDialog
+          title="Delete Artwork"
+          message="Are you sure you want to remove this artwork from your TV? This action cannot be undone."
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
 
     </div>
   );
