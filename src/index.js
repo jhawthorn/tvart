@@ -1,5 +1,7 @@
 import { h } from 'preact';
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
+import Cropper from 'cropperjs';
+import 'cropperjs/dist/cropper.css';
 import './style';
 
 function Artwork(props) {
@@ -31,18 +33,114 @@ function Artwork(props) {
 }
 
 function ArtworkUpload(props) {
-  const {matteList} = props;
+  const {matteList, onUploaded} = props;
+  const [file, setFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const imgRef = useRef(null);
+  const cropperRef = useRef(null);
+
+  const handleFileChange = (e) => {
+    const selected = e.target.files[0];
+    if (!selected) return;
+    setFile(selected);
+    setPreviewUrl(URL.createObjectURL(selected));
+  };
+
+  useEffect(() => {
+    if (previewUrl && imgRef.current) {
+      if (cropperRef.current) {
+        cropperRef.current.destroy();
+      }
+      cropperRef.current = new Cropper(imgRef.current, {
+        aspectRatio: 16 / 9,
+        viewMode: 1,
+      });
+    }
+    return () => {
+      if (cropperRef.current) {
+        cropperRef.current.destroy();
+        cropperRef.current = null;
+      }
+    };
+  }, [previewUrl]);
+
+  const handleCancel = () => {
+    if (cropperRef.current) {
+      cropperRef.current.destroy();
+      cropperRef.current = null;
+    }
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setFile(null);
+    setPreviewUrl(null);
+  };
+
+  const handleUpload = () => {
+    if (!file || !cropperRef.current) return;
+
+    const cropData = cropperRef.current.getData(true);
+    const matte = document.getElementById('matte-select').value;
+
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('matte', matte);
+    formData.append('crop_x', Math.round(cropData.x));
+    formData.append('crop_y', Math.round(cropData.y));
+    formData.append('crop_width', Math.round(cropData.width));
+    formData.append('crop_height', Math.round(cropData.height));
+
+    setUploading(true);
+    fetch('/api/upload', {
+      method: 'POST',
+      body: formData,
+    })
+      .then((res) => {
+        if (!res.ok) {
+          return res.text().then((body) => {
+            throw new Error(res.status + ': ' + body.substring(0, 200));
+          });
+        }
+        return res.json();
+      })
+      .then(() => {
+        handleCancel();
+        onUploaded();
+      })
+      .catch((err) => {
+        alert('Upload failed: ' + err.message);
+      })
+      .finally(() => {
+        setUploading(false);
+      });
+  };
+
   return (
     <div class="artwork-upload">
-      <form method="post" action="/api/upload" enctype="multipart/form-data">
-        <input type="file" name="image" />
-        <select name="matte">
-          {matteList.map((matte) => (
-            <option value={matte}>{matte}</option>
-          ))}
-        </select>
-        <button type="submit">Upload</button>
-      </form>
+      {!previewUrl && (
+        <div class="upload-select">
+          <input type="file" accept="image/*" onChange={handleFileChange} />
+        </div>
+      )}
+      {previewUrl && (
+        <div class="crop-container">
+          <div class="crop-preview">
+            <img ref={imgRef} src={previewUrl} />
+          </div>
+          <div class="crop-controls">
+            <select id="matte-select" name="matte">
+              {matteList.map((matte) => (
+                <option value={matte}>{matte}</option>
+              ))}
+            </select>
+            <button onClick={handleUpload} disabled={uploading}>
+              {uploading ? 'Uploading...' : 'Upload'}
+            </button>
+            <button onClick={handleCancel} disabled={uploading}>Cancel</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -90,7 +188,7 @@ export default function App() {
 
     <h1>TV ART!</h1>
 
-    <ArtworkUpload matteList={matteList} />
+    <ArtworkUpload matteList={matteList} onUploaded={fetchData} />
 
     <div className="artwork-list">
         {artworks.map((artwork, i) =>

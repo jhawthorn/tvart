@@ -11,6 +11,26 @@ h1 {
 	margin: 2em;
 }
 
+.crop-container {
+	max-width: 800px;
+}
+
+.crop-preview {
+	max-height: 500px;
+}
+
+.crop-preview img {
+	display: block;
+	max-width: 100%;
+}
+
+.crop-controls {
+	margin-top: 1em;
+	display: flex;
+	gap: 0.5em;
+	align-items: center;
+}
+
 .artwork {
 	margin: 1em 1em;
 }
