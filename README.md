@@ -6,7 +6,7 @@ Based on https://github.com/xchwarze/samsung-tv-ws-api
 ### Usage
 
 ```
-docker run -d -n tvart -e TV_IP=<your TV's IP> -p 8080:8080 ghcr.io/jhawthorn/tvart:main
+docker run -d --name tvart -e TV_IP=<your TV's IP> -p 8080:8080 ghcr.io/jhawthorn/tvart:main
 ```
 
 ---
